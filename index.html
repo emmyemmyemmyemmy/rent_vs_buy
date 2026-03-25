@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rent vs. Buy Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e10;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --border: #2a2a35;
+    --accent: #c9a96e;
+    --accent2: #7eb8a4;
+    --danger: #d4756b;
+    --text: #e8e6e0;
+    --muted: #7a7870;
+    --rent-color: #7eb8a4;
+    --buy-color: #c9a96e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  header h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 0.78rem;
+    margin-top: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .layout {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1.5rem;
+  }
+
+  .panel-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    color: var(--accent);
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .panel-title .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+
+  .field {
+    margin-bottom: 1rem;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+
+  .input-wrap span {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .input-wrap span.suffix {
+    left: auto;
+    right: 0.75rem;
+  }
+
+  .field input[type="number"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    padding: 0.6rem 0.75rem 0.6rem 1.75rem;
+    border-radius: 2px;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+  }
+
+  .field input[type="number"]::-webkit-inner-spin-button,
+  .field input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  .field input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .field input.no-prefix {
+    padding-left: 0.75rem;
+  }
+
+  .field input.has-suffix {
+    padding-right: 2rem;
+  }
+
+  .down-payment-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .down-payment-box .dp-title {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .dp-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.3rem 0;
+    font-size: 0.8rem;
+  }
+
+  .dp-row .who {
+    color: var(--muted);
+  }
+
+  .dp-row .pct {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .dp-row .amount {
+    color: var(--text);
+    min-width: 90px;
+    text-align: right;
+  }
+
+  .dp-row.total {
+    border-top: 1px solid var(--border);
+    margin-top: 0.4rem;
+    padding-top: 0.6rem;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .dp-row.total .who {
+    color: var(--text);
+  }
+
+  .note {
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-top: 0.5rem;
+    font-style: italic;
+  }
+
+  .note .highlight {
+    color: var(--accent2);
+  }
+
+  /* Results */
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+  }
+
+  .result-card.rent::before { background: var(--rent-color); }
+  .result-card.buy::before { background: var(--buy-color); }
+
+  .result-card .card-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .result-card .main-number {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    line-height: 1;
+    margin-bottom: 0.25rem;
+  }
+
+  .result-card.rent .main-number { color: var(--rent-color); }
+  .result-card.buy .main-number { color: var(--buy-color); }
+
+  .result-card .sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .verdict-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .verdict-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+
+  .verdict-text {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .verdict-text strong {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .breakdown-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+
+  .breakdown-table th {
+    text-align: left;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    padding: 0 0.5rem 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .breakdown-table th:not(:first-child) { text-align: right; }
+
+  .breakdown-table td {
+    padding: 0.45rem 0.5rem 0.45rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--muted);
+  }
+
+  .breakdown-table td:not(:first-child) { text-align: right; }
+
+  .breakdown-table td:nth-child(2) { color: var(--rent-color); }
+  .breakdown-table td:nth-child(3) { color: var(--buy-color); }
+
+  .breakdown-table tr.subtotal td {
+    color: var(--text);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+    font-weight: 500;
+  }
+
+  .breakdown-table tr.subtotal-net td {
+    color: var(--accent2) !important;
+    border-top: 2px solid rgba(126,184,164,0.3);
+  }
+
+  .breakdown-table tr.equity-row td {
+    color: var(--accent2);
+    font-style: italic;
+  }
+
+  .breakdown-table tr.net-row td {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1rem;
+    padding-top: 0.75rem;
+  }
+
+  .breakdown-table tr.net-row td:nth-child(2) { color: var(--rent-color); }
+  .breakdown-table tr.net-row td:nth-child(3) { color: var(--buy-color); }
+
+  .section-header {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin: 1.5rem 0 0.75rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .your-share-box {
+    background: rgba(126, 184, 164, 0.07);
+    border: 1px solid rgba(126, 184, 164, 0.2);
+    border-radius: 2px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .your-share-box .share-title {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent2);
+    margin-bottom: 0.75rem;
+  }
+
+  .share-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    padding: 0.25rem 0;
+    color: var(--muted);
+  }
+
+  .share-row .val {
+    color: var(--accent2);
+    font-weight: 500;
+  }
+
+  .timeline-toggle {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .timeline-toggle button {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.4rem 0.75rem;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+  }
+
+  .timeline-toggle button.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+
+  .chart-area {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  canvas { width: 100% !important; }
+
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+    color: #e8e6e0;
+  }
+
+  .legend-swatch {
+    display: inline-block;
+    width: 22px;
+    height: 3px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .legend-dashed {
+    background: transparent !important;
+    border-bottom: 2.5px dashed;
+    height: 0;
+    margin-bottom: 1px;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.25rem 0;
+  }
+
+  #amort-table td:nth-child(2) { color: var(--accent) !important; }
+  #amort-table td:nth-child(3) { color: var(--danger) !important; }
+  #amort-table td:nth-child(4),
+  #amort-table td:nth-child(5) { color: var(--muted) !important; }
+  #amort-table td:nth-child(6) { color: var(--accent2) !important; }
+  #roi-table td:nth-child(2) { color: var(--text) !important; }
+
+  @media (max-width: 780px) {
+    .layout { grid-template-columns: 1fr; }
+    .results-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Rent vs. <em>Buy</em></h1>
+  <p>True cost calculator · personalized for your situation</p>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT: Inputs -->
+  <div>
+    <!-- Home Price -->
+    <div class="panel" style="margin-bottom:1rem;">
+      <div class="panel-title"><span class="dot"></span> Home Details</div>
+
+      <div class="field">
+        <label>Home Purchase Price</label>
+        <div class="input-wrap"><span>$</span><input type="number" id="homePrice" value="450000" min="0"></div>
+      </div>
+
+      <div class="down-payment-box">
+        <div class="dp-title">Down Payment Breakdown</div>
+        <div class="dp-row">
+          <span class="who">You</span>
+          <span class="pct">10%</span>
+          <span class="amount" id="dp-you">$0</span>
+        </div>
+        <div class="dp-row">
+          <span class="who">Partner</span>
+          <span class="pct">10%</span>
+          <span class="amount" id="dp-partner">$0</span>
+        </div>
+        <div class="dp-row">
+          <span class="who">Father's Contribution</span>
+          <span class="pct">10%</span>
+          <span class="amount" id="dp-gift">$0</span>
+        </div>
+        <div class="dp-row total">
+          <span class="who">Total Down</span>
+          <span class="pct">30%</span>
+          <span class="amount" id="dp-total">$0</span>
+        </div>
+      </div>
+      <p class="note">Your father's contribution reduces your loan amount and monthly payment — but since he isn't contributing to payments, your <span class="highlight">effective personal cost per person uses only your 10% out-of-pocket</span> as the capital deployed.</p>
+
+      <div class="field">
+        <label>Annual Home Appreciation (%)</label>
+        <div class="input-wrap"><input type="number" id="appreciation" value="3" min="0" max="20" step="0.1" class="no-prefix has-suffix"><span class="suffix">%</span></div>
+      </div>
+
+      <div class="field">
+        <label>Mortgage Rate (%)</label>
+        <div class="input-wrap"><input type="number" id="mortgageRate" value="6.75" min="0" max="20" step="0.01" class="no-prefix has-suffix"><span class="suffix">%</span></div>
+      </div>
+
+      <div class="field">
+        <label>Loan Term (years)</label>
+        <div class="input-wrap"><input type="number" id="loanTerm" value="30" min="5" max="30" class="no-prefix"></div>
+      </div>
+
+      <div class="field">
+        <label>Annual Property Tax (%)</label>
+        <div class="input-wrap"><input type="number" id="propTax" value="1.2" min="0" max="5" step="0.01" class="no-prefix has-suffix"><span class="suffix">%</span></div>
+      </div>
+
+      <div class="field">
+        <label>Annual Home Insurance ($)</label>
+        <div class="input-wrap"><span>$</span><input type="number" id="homeInsurance" value="1800" min="0"></div>
+      </div>
+
+      <div class="field">
+        <label>Annual Maintenance (% of home value)</label>
+        <div class="input-wrap"><input type="number" id="maintenance" value="1" min="0" max="5" step="0.1" class="no-prefix has-suffix"><span class="suffix">%</span></div>
+      </div>
+
+      <div class="field">
+        <label>HOA Monthly ($)</label>
+        <div class="input-wrap"><span>$</span><input type="number" id="hoa" value="0" min="0"></div>
+      </div>
+
+      <div class="field">
+        <label>Buying Closing Costs (%)</label>
+        <div class="input-wrap"><input type="number" id="closingCosts" value="3" min="0" max="10" step="0.1" class="no-prefix has-suffix"><span class="suffix">%</span></div>
+      </div>
+
+      <div class="field">
+        <label>Selling Costs (% of future value)</label>
+        <div class="input-wrap"><input type="number" id="sellingCosts" value="6" min="0" max="10" step="0.1" class="no-prefix has-suffix"><span class="suffix">%</span></div>
+      </div>
+    </div>
+
+    <!-- Renting -->
+    <div class="panel" style="margin-bottom:1rem;">
+      <div class="panel-title"><span class="dot" style="background:var(--rent-color)"></span> Renting</div>
+
+      <div class="field">
+        <label>Monthly Rent ($)</label>
+        <div class="input-wrap"><span>$</span><input type="number" id="monthlyRent" value="2200" min="0"></div>
+      </div>
+
+      <div class="field">
+        <label>Annual Rent Increase (%)</label>
+        <div class="input-wrap"><input type="number" id="rentIncrease" value="3" min="0" max="15" step="0.1" class="no-prefix has-suffix"><span class="suffix">%</span></div>
+      </div>
+
+      <div class="field">
+        <label>Renter's Insurance ($/year)</label>
+        <div class="input-wrap"><span>$</span><input type="number" id="rentersInsurance" value="200" min="0"></div>
+      </div>
+    </div>
+
+    <!-- Investment -->
+    <div class="panel">
+      <div class="panel-title"><span class="dot" style="background:var(--accent2)"></span> Opportunity Cost</div>
+      <div class="field">
+        <label>Alt. Investment Return (% annual)</label>
+        <div class="input-wrap"><input type="number" id="investReturn" value="7" min="0" max="20" step="0.1" class="no-prefix has-suffix"><span class="suffix">%</span></div>
+      </div>
+      <p class="note">If buying, your down payment can't be invested elsewhere. This foregone return is added to the <span class="highlight">buy side cost</span>. (e.g. S&amp;P 500 avg ~7% real)</p>
+
+      <div class="field" style="margin-top:1rem;">
+        <label>Analysis Horizon (years)</label>
+        <div class="input-wrap"><input type="number" id="years" value="10" min="1" max="30" class="no-prefix"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Results -->
+  <div>
+    <!-- Summary Cards -->
+    <div class="results-grid">
+      <div class="result-card rent">
+        <div class="card-label">Total Renting Cost (no opp. cost)</div>
+        <div class="main-number" id="res-rent-total">—</div>
+        <div class="sub" id="res-rent-sub">over <span id="yr-label-1">10</span> years</div>
+      </div>
+      <div class="result-card buy">
+        <div class="card-label">Total Buy Cost — Gross</div>
+        <div class="main-number" id="res-buy-gross">—</div>
+        <div class="sub">all spend, before equity</div>
+      </div>
+    </div>
+    <div class="results-grid" style="margin-bottom:1rem;">
+      <div class="result-card rent" style="opacity:0.4;pointer-events:none;"></div>
+      <div class="result-card buy" style="border-top-color:var(--accent2);">
+        <div class="card-label">Total Buy Cost — Net of Equity</div>
+        <div class="main-number" id="res-buy-total" style="color:var(--accent2);">—</div>
+        <div class="sub">after equity &amp; appreciation</div>
+      </div>
+    </div>
+
+    <!-- Verdict -->
+    <div class="verdict-bar" id="verdict-bar">
+      <div class="verdict-icon" id="verdict-icon">⚖️</div>
+      <div class="verdict-text" id="verdict-text">Calculating…</div>
+    </div>
+
+    <!-- Your Personal Share -->
+    <div class="your-share-box">
+      <div class="share-title">↗ Your personal share (per person paying mortgage)</div>
+      <div class="share-row">
+        <span>Your out-of-pocket down payment</span>
+        <span class="val" id="share-dp">—</span>
+      </div>
+      <div class="share-row">
+        <span>Your monthly mortgage share</span>
+        <span class="val" id="share-monthly">—</span>
+      </div>
+      <div class="share-row">
+        <span>Total personal buy cost (gross) per person</span>
+        <span class="val" id="share-total-buy-gross">—</span>
+      </div>
+      <div class="share-row">
+        <span>Total personal buy cost (net of equity) per person</span>
+        <span class="val" id="share-total-buy-net">—</span>
+      </div>
+      <div class="share-row">
+        <span>Total personal rent cost over period</span>
+        <span class="val" id="share-total-rent">—</span>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="chart-area">
+      <div class="timeline-toggle">
+        <button class="active" onclick="setChartMode('cumulative', this)">Cumulative Cost</button>
+        <button onclick="setChartMode('equity', this)">Equity Growth</button>
+      </div>
+      <div id="chart-legend-cumulative" class="chart-legend">
+        <div class="legend-item">
+          <span class="legend-swatch" style="background:#7eb8a4;"></span>
+          <span>Renting (cumulative)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch" style="background:#c9a96e;"></span>
+          <span>Buying — gross spend</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch legend-dashed" style="border-color:#e8c98a;"></span>
+          <span>Buying — net of equity</span>
+        </div>
+      </div>
+      <div id="chart-legend-equity" class="chart-legend" style="display:none;">
+        <div class="legend-item">
+          <span class="legend-swatch" style="background:#c9a96e;"></span>
+          <span>Home equity (after sale costs)</span>
+        </div>
+      </div>
+      <canvas id="myChart" height="220"></canvas>
+    </div>
+
+    <!-- Full Breakdown -->
+    <div class="panel">
+      <div class="panel-title"><span class="dot"></span> Full Cost Breakdown</div>
+      <table class="breakdown-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Renting</th>
+            <th>Buying</th>
+          </tr>
+        </thead>
+        <tbody id="breakdown-body"></tbody>
+      </table>
+    </div>
+
+    <!-- Mortgage detail -->
+    <div class="panel" style="margin-top:1rem;">
+      <div class="panel-title"><span class="dot" style="background:var(--accent)"></span> Mortgage Detail</div>
+      <table class="breakdown-table" id="mortgage-detail"></table>
+    </div>
+
+    <!-- Amortization Chart -->
+    <div class="chart-area" style="margin-top:1rem;">
+      <div class="panel-title" style="border:none;padding:0;margin-bottom:0.85rem;"><span class="dot" style="background:var(--accent)"></span> <span style="font-family:'DM Serif Display',serif;color:var(--accent);font-size:1.1rem;">Amortization Over Time</span></div>
+      <div class="chart-legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:#c9a96e;"></span><span>Principal paid</span></div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#d4756b;"></span><span>Interest paid</span></div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#7eb8a4;"></span><span>Remaining balance</span></div>
+      </div>
+      <canvas id="amortChart" height="220"></canvas>
+    </div>
+
+    <!-- Amortization Table -->
+    <div class="panel" style="margin-top:1rem;">
+      <div class="panel-title"><span class="dot" style="background:var(--accent)"></span> Amortization Schedule</div>
+      <div style="overflow-x:auto;">
+        <table class="breakdown-table" id="amort-table">
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Principal Paid</th>
+              <th>Interest Paid</th>
+              <th>Total Paid</th>
+              <th>Remaining Balance</th>
+              <th>Equity %</th>
+            </tr>
+          </thead>
+          <tbody id="amort-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ROI Section -->
+    <div class="panel" style="margin-top:1rem;">
+      <div class="panel-title"><span class="dot" style="background:var(--accent2)"></span> Return on Investment</div>
+      <table class="breakdown-table" id="roi-table">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody id="roi-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+let chartInstance = null;
+let amortChartInstance = null;
+let chartMode = 'cumulative';
+let lastResult = null;
+
+function setChartMode(mode, btn) {
+  chartMode = mode;
+  document.querySelectorAll('.timeline-toggle button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('chart-legend-cumulative').style.display = mode === 'cumulative' ? 'flex' : 'none';
+  document.getElementById('chart-legend-equity').style.display = mode === 'equity' ? 'flex' : 'none';
+  if (lastResult) drawChart(lastResult);
+}
+
+function fmt(n, decimals=0) {
+  if (n === undefined || n === null || isNaN(n)) return '—';
+  const abs = Math.abs(n);
+  return (n < 0 ? '-' : '') + '$' + abs.toLocaleString('en-US', {minimumFractionDigits: decimals, maximumFractionDigits: decimals});
+}
+
+function fmtK(n) {
+  if (Math.abs(n) >= 1000000) return (n < 0 ? '-' : '') + '$' + (Math.abs(n)/1000000).toFixed(2) + 'M';
+  if (Math.abs(n) >= 1000) return (n < 0 ? '-' : '') + '$' + Math.round(Math.abs(n)/1000) + 'k';
+  return fmt(n);
+}
+
+function getInputs() {
+  return {
+    homePrice: +document.getElementById('homePrice').value,
+    appreciation: +document.getElementById('appreciation').value / 100,
+    mortgageRate: +document.getElementById('mortgageRate').value / 100,
+    loanTerm: +document.getElementById('loanTerm').value,
+    propTax: +document.getElementById('propTax').value / 100,
+    homeInsurance: +document.getElementById('homeInsurance').value,
+    maintenance: +document.getElementById('maintenance').value / 100,
+    hoa: +document.getElementById('hoa').value,
+    closingCosts: +document.getElementById('closingCosts').value / 100,
+    sellingCosts: +document.getElementById('sellingCosts').value / 100,
+    monthlyRent: +document.getElementById('monthlyRent').value,
+    rentIncrease: +document.getElementById('rentIncrease').value / 100,
+    rentersInsurance: +document.getElementById('rentersInsurance').value,
+    investReturn: +document.getElementById('investReturn').value / 100,
+    years: +document.getElementById('years').value,
+  };
+}
+
+function calcMortgage(principal, annualRate, termYears) {
+  const r = annualRate / 12;
+  const n = termYears * 12;
+  if (r === 0) return principal / n;
+  return principal * (r * Math.pow(1+r, n)) / (Math.pow(1+r, n) - 1);
+}
+
+function calculate() {
+  const p = getInputs();
+  const years = Math.round(p.years);
+
+  // Down payments
+  const dpYou = p.homePrice * 0.10;
+  const dpPartner = p.homePrice * 0.10;
+  const dpGift = p.homePrice * 0.10;
+  const dpTotal = dpYou + dpPartner + dpGift; // 30%
+  const loanAmount = p.homePrice - dpTotal;
+
+  // Update dp display
+  document.getElementById('dp-you').textContent = fmt(dpYou);
+  document.getElementById('dp-partner').textContent = fmt(dpPartner);
+  document.getElementById('dp-gift').textContent = fmt(dpGift);
+  document.getElementById('dp-total').textContent = fmt(dpTotal);
+
+  // Mortgage payment
+  const monthlyPayment = calcMortgage(loanAmount, p.mortgageRate, p.loanTerm);
+  const r = p.mortgageRate / 12;
+
+  let rentTotal = 0;
+  let rentPayments = 0;
+  let currentRent = p.monthlyRent;
+  let homeValue = p.homePrice;
+  let loanBalance = loanAmount;
+  let totalInterestPaid = 0;
+  let totalPropTax = 0;
+  let totalInsurance = 0;
+  let totalMaintenance = 0;
+  let totalHoa = 0;
+  let totalRentersIns = 0;
+
+  const closingCosts = p.homePrice * p.closingCosts;
+
+  // Year 0: rent starts at 0, buy starts with upfront cash (down + closing costs)
+  const rentYears = [0];
+  const buyYears = [closingCosts + dpYou + dpPartner];
+  const buyNetYears = [closingCosts + dpYou + dpPartner]; // gross spend minus equity
+  const equityYears = [0];
+
+  for (let y = 1; y <= years; y++) {
+    // Rent side
+    for (let m = 0; m < 12; m++) {
+      rentTotal += currentRent;
+      rentPayments += currentRent;
+    }
+    rentTotal += p.rentersInsurance;
+    totalRentersIns += p.rentersInsurance;
+    currentRent *= (1 + p.rentIncrease);
+
+    // Buy side: use start-of-year home value for property tax (more accurate)
+    const homeValueStartOfYear = homeValue;
+    homeValue *= (1 + p.appreciation);
+    totalPropTax += homeValueStartOfYear * p.propTax;
+    totalInsurance += p.homeInsurance;
+    totalMaintenance += homeValueStartOfYear * p.maintenance;
+    totalHoa += p.hoa * 12;
+
+    // Mortgage amortization this year
+    for (let m = 0; m < 12; m++) {
+      if (loanBalance <= 0) break;
+      const interestThisMonth = loanBalance * r;
+      const principalThisMonth = monthlyPayment - interestThisMonth;
+      totalInterestPaid += interestThisMonth;
+      loanBalance -= principalThisMonth;
+    }
+
+    // Opportunity cost grows year over year on your 20% only
+    const oppCostY = (dpYou + dpPartner) * (Math.pow(1 + p.investReturn, y) - 1);
+
+    rentYears.push(rentTotal);
+    const saleProceedsY = homeValue * (1 - p.sellingCosts);
+    const equityY = saleProceedsY - Math.max(0, loanBalance);
+    const cumulativeBuySpend = closingCosts + dpYou + dpPartner + totalInterestPaid + totalPropTax + totalInsurance + totalMaintenance + totalHoa + oppCostY;
+    buyYears.push(cumulativeBuySpend);
+    buyNetYears.push(cumulativeBuySpend - equityY);
+    equityYears.push(equityY);
+  }
+
+  // Final calcs — use final state of loop variables
+  const finalHomeValue = homeValue; // already appreciated through all years in loop
+  const saleProceeds = finalHomeValue * (1 - p.sellingCosts);
+  const equity = saleProceeds - Math.max(0, loanBalance);
+  const oppCost = (dpYou + dpPartner) * (Math.pow(1 + p.investReturn, years) - 1);
+
+  const totalBuyCosts = closingCosts + (dpYou + dpPartner) + totalInterestPaid + totalPropTax + totalInsurance + totalMaintenance + totalHoa + oppCost;
+  const totalBuyGross = totalBuyCosts; // alias for clarity — gross spend before equity
+  const buyNetCost = totalBuyCosts - equity;
+
+  // Render summary
+  document.getElementById('res-rent-total').textContent = fmtK(rentTotal);
+  document.getElementById('res-buy-gross').textContent = fmtK(totalBuyGross);
+  document.getElementById('res-buy-total').textContent = fmtK(buyNetCost);
+  document.querySelectorAll('[id^="yr-label"]').forEach(el => el.textContent = years);
+
+  const diff = rentTotal - buyNetCost;
+  const verdictBar = document.getElementById('verdict-bar');
+  const icon = document.getElementById('verdict-icon');
+  const vtext = document.getElementById('verdict-text');
+
+  if (diff > 0) {
+    icon.textContent = '🏠';
+    vtext.innerHTML = `Over ${years} years, <strong>buying saves approximately ${fmtK(Math.abs(diff))}</strong> compared to renting — even after accounting for the opportunity cost of your down payment.`;
+    verdictBar.style.borderColor = 'rgba(201,169,110,0.4)';
+  } else {
+    icon.textContent = '🔑';
+    vtext.innerHTML = `Over ${years} years, <strong>renting saves approximately ${fmtK(Math.abs(diff))}</strong> compared to buying — once opportunity cost on your down payment and net equity are factored in.`;
+    verdictBar.style.borderColor = 'rgba(126,184,164,0.4)';
+  }
+
+  // Personal share (you and partner split mortgage; father's contribution isn't your expense)
+  document.getElementById('share-dp').textContent = fmt(dpYou) + ' each';
+  document.getElementById('share-monthly').textContent = fmt(monthlyPayment / 2) + '/mo each';
+  document.getElementById('share-total-buy-gross').textContent = fmtK(totalBuyGross / 2);
+  document.getElementById('share-total-buy-net').textContent = fmtK(buyNetCost / 2);
+  document.getElementById('share-total-rent').textContent = fmtK(rentTotal / 2);
+
+  // Breakdown table
+  const rows = [
+    ['label', 'Costs'],
+    ['item', 'Rent payments', rentPayments, null],
+    ['item', 'Renter\'s insurance', totalRentersIns, null],
+    ['subtotal', 'Total Rent Cost', rentTotal, null],
+    ['spacer'],
+    ['item', 'Closing costs (buying)', null, closingCosts],
+    ['item', 'Your + Partner down payment', null, dpYou + dpPartner],
+    ['item', 'Mortgage interest paid', null, totalInterestPaid],
+    ['item', 'Property taxes', null, totalPropTax],
+    ['item', 'Home insurance', null, totalInsurance],
+    ['item', 'Maintenance', null, totalMaintenance],
+    ['item', 'HOA', null, totalHoa],
+    ['item', 'Opp. cost (down pmt not invested)', null, oppCost],
+    ['subtotal', 'Total Buy Cost (gross)', null, totalBuyGross],
+    ['equity', '− Equity at sale (appreciation + principal)', null, -equity],
+    ['subtotal-net', 'Net Buy Cost (after equity)', null, buyNetCost],
+  ];
+
+  const tbody = document.getElementById('breakdown-body');
+  tbody.innerHTML = '';
+  rows.forEach(row => {
+    if (row[0] === 'spacer') {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td colspan="3" style="padding:0.3rem 0;"></td>';
+      tbody.appendChild(tr);
+      return;
+    }
+    if (row[0] === 'label') {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td colspan="3" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding-top:0.75rem;padding-bottom:0.25rem;">${row[1]}</td>`;
+      tbody.appendChild(tr);
+      return;
+    }
+    const tr = document.createElement('tr');
+    if (row[0] === 'subtotal') tr.className = 'subtotal';
+    if (row[0] === 'subtotal-net') tr.className = 'subtotal subtotal-net';
+    if (row[0] === 'equity') tr.className = 'equity-row';
+    if (row[0] === 'net') tr.className = 'net-row';
+    const col2 = row[2] !== null && row[2] !== undefined ? fmtK(row[2]) : '—';
+    const col3 = row[3] !== null && row[3] !== undefined ? fmtK(row[3]) : '—';
+    tr.innerHTML = `<td>${row[1]}</td><td>${col2}</td><td>${col3}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  // Mortgage detail
+  document.getElementById('mortgage-detail').innerHTML = `
+    <tr><td style="color:var(--muted);font-size:.78rem;padding:.35rem 0;">Loan Amount</td><td style="text-align:right;font-size:.78rem;">${fmt(loanAmount)}</td></tr>
+    <tr><td style="color:var(--muted);font-size:.78rem;padding:.35rem 0;">Monthly Payment (P+I)</td><td style="text-align:right;font-size:.78rem;color:var(--accent);">${fmt(monthlyPayment)}</td></tr>
+    <tr><td style="color:var(--muted);font-size:.78rem;padding:.35rem 0;">Your share / month</td><td style="text-align:right;font-size:.78rem;color:var(--accent2);">${fmt(monthlyPayment/2)}</td></tr>
+    <tr><td style="color:var(--muted);font-size:.78rem;padding:.35rem 0;">Total interest over loan</td><td style="text-align:right;font-size:.78rem;">${fmt(monthlyPayment * p.loanTerm * 12 - loanAmount)}</td></tr>
+    <tr><td style="color:var(--muted);font-size:.78rem;padding:.35rem 0;">Projected home value (yr ${years})</td><td style="text-align:right;font-size:.78rem;">${fmt(finalHomeValue)}</td></tr>
+    <tr><td style="color:var(--muted);font-size:.78rem;padding:.35rem 0;">Estimated equity at sale</td><td style="text-align:right;font-size:.78rem;color:var(--accent2);">${fmt(equity)}</td></tr>
+  `;
+
+  lastResult = { years, rentYears, buyYears, buyNetYears, equityYears };
+  drawChart(lastResult);
+  renderAmortization(loanAmount, p.mortgageRate, p.loanTerm);
+  renderROI({
+    homePrice: p.homePrice,
+    dpYou, dpPartner, dpGift,
+    closingCosts,
+    totalBuyGross,
+    buyNetCost,
+    equity,
+    finalHomeValue,
+    oppCost,
+    totalInterestPaid,
+    rentTotal,
+    years,
+    investReturn: p.investReturn,
+  });
+}
+
+function drawChart({ years, rentYears, buyYears, buyNetYears, equityYears }) {
+  const labels = Array.from({length: years + 1}, (_, i) => i === 0 ? 'Now' : `Yr ${i}`);
+
+  const datasets = chartMode === 'cumulative' ? [
+    {
+      label: 'Renting (cumulative)',
+      data: rentYears,
+      borderColor: '#7eb8a4',
+      backgroundColor: 'rgba(126,184,164,0.06)',
+      fill: true,
+      tension: 0.3,
+      pointRadius: 2,
+      borderWidth: 2,
+    },
+    {
+      label: 'Buying (gross spend)',
+      data: buyYears,
+      borderColor: '#c9a96e',
+      backgroundColor: 'rgba(201,169,110,0.06)',
+      fill: true,
+      tension: 0.3,
+      pointRadius: 2,
+      borderWidth: 2,
+    },
+    {
+      label: 'Buying (net of equity)',
+      data: buyNetYears,
+      borderColor: '#e8c98a',
+      backgroundColor: 'transparent',
+      fill: false,
+      tension: 0,
+      pointRadius: 2,
+      borderWidth: 2,
+      borderDash: [6, 4],
+    }
+  ] : [
+    {
+      label: 'Home Equity (after sale costs)',
+      data: equityYears,
+      borderColor: '#c9a96e',
+      backgroundColor: 'rgba(201,169,110,0.12)',
+      fill: true,
+      tension: 0.3,
+      pointRadius: 2,
+    }
+  ];
+
+  if (chartInstance) chartInstance.destroy();
+
+  chartInstance = new Chart(document.getElementById('myChart'), {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: false,
+        },
+        tooltip: {
+          backgroundColor: '#1e1e24',
+          borderColor: '#2a2a35',
+          borderWidth: 1,
+          titleColor: '#e8e6e0',
+          bodyColor: '#7a7870',
+          titleFont: { family: 'DM Mono' },
+          bodyFont: { family: 'DM Mono' },
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: ${fmtK(ctx.raw)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#7a7870', font: { family: 'DM Mono', size: 10 } },
+          grid: { color: 'rgba(255,255,255,0.04)' }
+        },
+        y: {
+          ticks: {
+            color: '#7a7870',
+            font: { family: 'DM Mono', size: 10 },
+            callback: v => fmtK(v)
+          },
+          grid: { color: 'rgba(255,255,255,0.04)' }
+        }
+      }
+    }
+  });
+}
+
+function buildAmortization(loanAmount, annualRate, termYears) {
+  const r = annualRate / 12;
+  const n = termYears * 12;
+  const monthlyPayment = (r === 0) ? loanAmount / n : loanAmount * (r * Math.pow(1+r,n)) / (Math.pow(1+r,n) - 1);
+
+  let balance = loanAmount;
+  const yearlyData = [];
+
+  for (let y = 1; y <= termYears; y++) {
+    let principalThisYear = 0;
+    let interestThisYear = 0;
+    for (let m = 0; m < 12; m++) {
+      if (balance <= 0) break;
+      const interest = balance * r;
+      const principal = Math.min(monthlyPayment - interest, balance);
+      interestThisYear += interest;
+      principalThisYear += principal;
+      balance -= principal;
+    }
+    yearlyData.push({
+      year: y,
+      principal: principalThisYear,
+      interest: interestThisYear,
+      balance: Math.max(0, balance),
+      totalPaid: principalThisYear + interestThisYear,
+    });
+  }
+  return { yearlyData, monthlyPayment };
+}
+
+function renderAmortization(loanAmount, annualRate, termYears) {
+  const { yearlyData } = buildAmortization(loanAmount, annualRate, termYears);
+
+  // Build table
+  const tbody = document.getElementById('amort-body');
+  tbody.innerHTML = '';
+  yearlyData.forEach(row => {
+    const equityPct = ((loanAmount - row.balance) / loanAmount * 100).toFixed(1);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="color:var(--text);">Yr ${row.year}</td>
+      <td style="color:var(--accent);text-align:right;">${fmt(row.principal)}</td>
+      <td style="color:var(--danger);text-align:right;">${fmt(row.interest)}</td>
+      <td style="color:var(--muted);text-align:right;">${fmt(row.totalPaid)}</td>
+      <td style="color:var(--muted);text-align:right;">${fmt(row.balance)}</td>
+      <td style="color:var(--accent2);text-align:right;">${equityPct}%</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Build chart
+  const labels = yearlyData.map(d => `Yr ${d.year}`);
+  const principalData = yearlyData.map(d => Math.round(d.principal));
+  const interestData = yearlyData.map(d => Math.round(d.interest));
+  const balanceData = yearlyData.map(d => Math.round(d.balance));
+
+  if (amortChartInstance) amortChartInstance.destroy();
+  amortChartInstance = new Chart(document.getElementById('amortChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Principal paid',
+          data: principalData,
+          backgroundColor: 'rgba(201,169,110,0.8)',
+          stack: 'payments',
+          order: 2,
+        },
+        {
+          label: 'Interest paid',
+          data: interestData,
+          backgroundColor: 'rgba(212,117,107,0.8)',
+          stack: 'payments',
+          order: 2,
+        },
+        {
+          label: 'Remaining balance',
+          data: balanceData,
+          type: 'line',
+          borderColor: '#7eb8a4',
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          pointRadius: 2,
+          borderWidth: 2,
+          order: 1,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1e1e24',
+          borderColor: '#2a2a35',
+          borderWidth: 1,
+          titleColor: '#e8e6e0',
+          bodyColor: '#7a7870',
+          titleFont: { family: 'DM Mono' },
+          bodyFont: { family: 'DM Mono' },
+          callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmtK(ctx.raw)}` }
+        }
+      },
+      scales: {
+        x: {
+          stacked: true,
+          ticks: { color: '#7a7870', font: { family: 'DM Mono', size: 10 } },
+          grid: { color: 'rgba(255,255,255,0.04)' }
+        },
+        y: {
+          stacked: false,
+          ticks: { color: '#7a7870', font: { family: 'DM Mono', size: 10 }, callback: v => fmtK(v) },
+          grid: { color: 'rgba(255,255,255,0.04)' }
+        }
+      }
+    }
+  });
+}
+
+function renderROI({ homePrice, dpYou, dpPartner, dpGift, closingCosts, totalBuyGross, buyNetCost, equity, finalHomeValue, oppCost, totalInterestPaid, rentTotal, years, investReturn }) {
+  // Total cash you & partner put in (down payments + closing costs, not father's contribution)
+  const yourCashIn = dpYou + dpPartner + closingCosts;
+
+  // Gain on home: sale proceeds minus what you personally put in (your 20% + closing)
+  // Father's 10% lowered the loan but wasn't your cash — so your gain is measured against your cash only
+  const homePriceGain = finalHomeValue - homePrice; // raw appreciation
+  const netGainOnHome = equity - yourCashIn; // what you walk away with after costs vs what you put in
+
+  // Simple ROI: net gain / your cash in
+  const simpleROI = (netGainOnHome / yourCashIn) * 100;
+
+  // Annualized ROI (CAGR): (equity / yourCashIn)^(1/years) - 1
+  const totalReturn = equity / yourCashIn;
+  const annualizedROI = (Math.pow(totalReturn, 1 / years) - 1) * 100;
+
+  // Cost of ownership vs renting savings
+  const rentSavingsVsBuyNet = rentTotal - buyNetCost;
+
+  // Effective annual return including rent savings
+  const totalBenefit = netGainOnHome + (rentSavingsVsBuyNet > 0 ? rentSavingsVsBuyNet : 0);
+  const effectiveROI = (Math.pow((yourCashIn + totalBenefit) / yourCashIn, 1 / years) - 1) * 100;
+
+  // Alt investment comparison: what your cash would have grown to
+  const altInvestmentValue = yourCashIn * Math.pow(1 + investReturn, years);
+  const altGain = altInvestmentValue - yourCashIn;
+
+  const rows = [
+    ['section', 'Your Cash In'],
+    ['row', 'Your down payment (10%)', fmt(dpYou)],
+    ['row', 'Partner\'s down payment (10%)', fmt(dpPartner)],
+    ['row', "Father's contribution (10%)", fmt(dpGift) + ' — not your cash'],
+    ['row', 'Buying closing costs', fmt(closingCosts)],
+    ['total', 'Total your cash invested', fmt(yourCashIn)],
+    ['section', 'Home Return'],
+    ['row', 'Home value at sale (after selling costs)', fmt(equity)],
+    ['row', 'Home appreciation (raw)', fmt(homePriceGain)],
+    ['row', 'Net gain after all costs', fmt(netGainOnHome), netGainOnHome >= 0 ? 'pos' : 'neg'],
+    ['section', 'ROI Metrics'],
+    ['row', 'Simple ROI on your cash', simpleROI.toFixed(1) + '%', simpleROI >= 0 ? 'pos' : 'neg'],
+    ['row', 'Annualized ROI (CAGR)', annualizedROI.toFixed(2) + '%', annualizedROI >= 0 ? 'pos' : 'neg'],
+    ['row', 'Alt. investment annualized return', (investReturn * 100).toFixed(1) + '%'],
+    ['row', 'Alt. investment value (same cash)', fmt(altInvestmentValue)],
+    ['row', 'Alt. investment gain', fmt(altGain)],
+    ['section', 'Buying vs Renting'],
+    ['row', 'Total rent cost over period', fmt(rentTotal)],
+    ['row', 'Net buy cost (after equity)', fmt(buyNetCost)],
+    ['row', rentSavingsVsBuyNet >= 0 ? 'Buying saves vs renting' : 'Renting saves vs buying', fmt(Math.abs(rentSavingsVsBuyNet)), rentSavingsVsBuyNet >= 0 ? 'pos' : 'neg'],
+    ['row', 'Interest paid over period', fmt(totalInterestPaid)],
+    ['row', 'Opportunity cost of down payment', fmt(oppCost)],
+  ];
+
+  const tbody = document.getElementById('roi-body');
+  tbody.innerHTML = '';
+  rows.forEach(row => {
+    const tr = document.createElement('tr');
+    if (row[0] === 'section') {
+      tr.innerHTML = `<td colspan="2" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding-top:1rem;padding-bottom:0.25rem;border-bottom:1px solid var(--border);">${row[1]}</td>`;
+    } else if (row[0] === 'total') {
+      tr.innerHTML = `<td style="color:var(--text);font-weight:500;padding:.5rem 0;">${row[1]}</td><td style="text-align:right;color:var(--accent);font-weight:500;">${row[2]}</td>`;
+    } else {
+      const color = row[3] === 'pos' ? 'var(--accent2)' : row[3] === 'neg' ? 'var(--danger)' : 'var(--text)';
+      tr.innerHTML = `<td style="color:var(--muted);padding:.4rem 0;">${row[1]}</td><td style="text-align:right;color:${color};">${row[2]}</td>`;
+    }
+    tbody.appendChild(tr);
+  });
+}
+
+// Wire up all inputs
+document.querySelectorAll('input').forEach(el => el.addEventListener('input', calculate));
+calculate();
+</script>
+</body>
+</html>
